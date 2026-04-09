@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpha Automation – Admin Login</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <nav>
+    <div class="brand">
+      <img src="logo-black.png" class="nav-logo" alt="Alpha Automation" />
+      Alpha <span>Automation</span>
+    </div>
+  </nav>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="card-top">
+        <img src="logo-black.png" class="card-logo" alt="Alpha Automation" />
+        <div class="brand-name">Alpha Automation<small>Admin Access Only</small></div>
+      </div>
+      <h2>Admin Login</h2>
+      <p class="sub">Restricted access — Alpha Automation staff only</p>
+
+      <div class="error-msg" id="err">Invalid admin credentials.</div>
+
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Admin username" />
+
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Admin password" />
+
+      <button class="btn" onclick="adminLogin()">Sign In as Admin</button>
+
+      <div class="switch-link">
+        Not an admin? <a href="index.html">← User Login</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (sessionStorage.getItem('role') === 'admin') window.location.href = 'admin.html';
+
+    function adminLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value;
+      if (u === ADMIN.username && p === ADMIN.password) {
+        setSession('admin', ADMIN.name);
+        window.location.href = 'admin.html';
+      } else {
+        document.getElementById('err').style.display = 'block';
+      }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
+  </script>
+</body>
+</html>

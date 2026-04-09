@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpha Automation – Login</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <nav>
+    <div class="brand">
+      <img src="logo-black.png" class="nav-logo" alt="Alpha Automation" />
+      Alpha <span>Automation</span>
+    </div>
+  </nav>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="card-top">
+        <img src="logo-black.png" class="card-logo" alt="Alpha Automation" />
+        <div class="brand-name">Alpha Automation<small>Customer Support Portal</small></div>
+      </div>
+      <h2>Welcome Back</h2>
+      <p class="sub">Sign in to access customer support</p>
+
+      <div class="error-msg" id="err">Invalid username or password.</div>
+
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Enter username" />
+
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Enter password" />
+
+      <button class="btn" onclick="login()">Sign In</button>
+
+      <div class="switch-link">
+        Are you an admin? <a href="admin-login.html">Admin Login →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Redirect if already logged in
+    if (sessionStorage.getItem('role')) {
+      window.location.href = sessionStorage.getItem('role') === 'admin' ? 'admin.html' : 'main.html';
+    }
+
+    function login() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value;
+      const user = USERS.find(x => x.username === u && x.password === p);
+      if (user) {
+        setSession('user', user.name);
+        window.location.href = 'main.html';
+      } else {
+        document.getElementById('err').style.display = 'block';
+      }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpha Automation – Admin Panel</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <nav>
+    <div class="brand">
+      <img src="logo-black.png" class="nav-logo" alt="Alpha Automation" />
+      Alpha <span>Automation</span>
+    </div>
+    <div class="nav-links">
+      <a href="admin.html" class="active">Dashboard</a>
+      <a href="#" class="logout" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="admin-wrapper">
+    <div class="admin-header">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p>Manage user chat sessions and support requests.</p>
+      </div>
+      <div class="admin-badge">Admin Panel</div>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="switchTab('chats', this)">Chat Sessions</button>
+      <button class="tab-btn" onclick="switchTab('users', this)">Registered Users</button>
+    </div>
+
+    <!-- Chat Sessions Tab -->
+    <div class="tab-content active" id="tab-chats">
+      <div class="chat-session-list" id="sessionList"></div>
+      <p id="noSessions" style="color:#aaa;font-size:0.9rem;display:none;">No chat sessions yet. Users will appear here once they start a conversation.</p>
+
+      <div style="margin-top:20px;">
+        <div class="admin-chat-box" id="adminChatBox">
+          <div class="achat-header">
+            <span id="activeChatName">Chat</span>
+            <button onclick="closeChat()">✕</button>
+          </div>
+          <div class="achat-messages" id="achatMessages"></div>
+          <div class="achat-input">
+            <input type="text" id="adminMsgInput" placeholder="Reply as admin…" />
+            <button onclick="adminSend()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Registered Users Tab -->
+    <div class="tab-content" id="tab-users">
+      <div id="userList"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireAuth('admin')) {}
+
+    let activeUserKey = null;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'chats') loadSessions();
+      if (id === 'users') loadUsers();
+    }
+
+    function loadSessions() {
+      const list = document.getElementById('sessionList');
+      const noSess = document.getElementById('noSessions');
+      list.innerHTML = '';
+
+      // Find all chat keys in sessionStorage
+      const sessions = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (key.startsWith('chat_')) {
+          const msgs = JSON.parse(sessionStorage.getItem(key) || '[]');
+          const last = msgs[msgs.length - 1];
+          sessions.push({ key, msgs, last });
+        }
+      }
+
+      if (!sessions.length) { noSess.style.display = 'block'; return; }
+      noSess.style.display = 'none';
+
+      sessions.forEach(s => {
+        const uname = s.key.replace('chat_', '').replace(/_/g, ' ');
+        const card = document.createElement('div');
+        card.className = 'session-card';
+        const lastFrom = s.last?.from === 'user' ? '🔵 ' : '';
+        card.innerHTML = `
+          <div class="user-info">
+            <div class="uname">${uname}</div>
+            <div class="last-msg">${lastFrom}${s.last?.text?.slice(0, 60) || ''}…</div>
+          </div>
+          <span class="badge ${s.last?.from === 'admin' ? 'resolved' : ''}">
+            ${s.last?.from === 'user' ? 'Needs Reply' : 'Replied'}
+          </span>`;
+        card.onclick = () => openChat(s.key, uname);
+        list.appendChild(card);
+      });
+    }
+
+    function openChat(key, uname) {
+      activeUserKey = key;
+      document.getElementById('activeChatName').textContent = uname;
+      document.getElementById('adminChatBox').classList.add('visible');
+      renderAdminChat();
+    }
+
+    function closeChat() {
+      document.getElementById('adminChatBox').classList.remove('visible');
+      activeUserKey = null;
+    }
+
+    function renderAdminChat() {
+      const msgs = loadMessages(activeUserKey.replace('chat_', ''));
+      const el = document.getElementById('achatMessages');
+      el.innerHTML = '';
+      msgs.forEach(m => {
+        const div = document.createElement('div');
+        div.className = `msg ${m.from}`;
+        div.innerHTML = `${m.text}<div class="msg-time">${m.time}</div>`;
+        el.appendChild(div);
+      });
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function adminSend() {
+      if (!activeUserKey) return;
+      const input = document.getElementById('adminMsgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const uKey = activeUserKey.replace('chat_', '');
+      const msgs = loadMessages(uKey);
+      msgs.push({ from: 'admin', text, time: now() });
+      saveMessages(uKey, msgs);
+      input.value = '';
+      renderAdminChat();
+      loadSessions();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && activeUserKey) adminSend();
+    });
+
+    function loadUsers() {
+      const el = document.getElementById('userList');
+      el.innerHTML = '';
+      USERS.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'session-card';
+        const hasChat = sessionStorage.getItem('chat_' + u.name.replace(/\s+/g, '_').toLowerCase());
+        card.innerHTML = `
+          <div class="user-info">
+            <div class="uname">${u.name}</div>
+            <div class="last-msg">@${u.username}</div>
+          </div>
+          <span class="badge ${hasChat ? '' : 'resolved'}">${hasChat ? 'Active' : 'No Chat'}</span>`;
+        el.appendChild(card);
+      });
+    }
+
+    seedDummyChats();
+    loadSessions();
+  </script>
+</body>
+</html>

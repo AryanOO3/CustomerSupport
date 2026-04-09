@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpha Automation – Live Chat</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <nav>
+    <div class="brand">
+      <img src="logo-black.png" class="nav-logo" alt="Alpha Automation" />
+      Alpha <span>Automation</span>
+    </div>
+    <div class="nav-links">
+      <a href="main.html">FAQs</a>
+      <a href="chat.html" class="active">Live Chat</a>
+      <a href="#" class="logout" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="chat-wrapper">
+    <div class="chat-header">
+      <div class="avatar">A</div>
+      <div class="info">
+        <div class="name">Alpha Support</div>
+        <div class="status">● Online</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <!-- messages rendered by JS -->
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+      <span></span><span></span><span></span>
+    </div>
+
+    <div class="chat-input-area">
+      <input type="text" id="msgInput" placeholder="Type your message…" />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireAuth('user')) {}
+
+    const { name } = getSession();
+    // derive a simple key from name
+    const userKey = name.replace(/\s+/g, '_').toLowerCase();
+
+    const messagesEl = document.getElementById('chatMessages');
+    const typingEl   = document.getElementById('typingIndicator');
+    const inputEl    = document.getElementById('msgInput');
+
+    seedDummyChats();
+    let messages = loadMessages(userKey);
+
+    // Greet on first visit only if no dummy chat exists for this user
+    if (messages.length === 0) {
+      messages.push({ from: 'admin', text: `Hi ${name}! Welcome to Alpha Automation support. How can I help you today?`, time: now() });
+      saveMessages(userKey, messages);
+    }
+
+    function renderMessages() {
+      messagesEl.innerHTML = '';
+      messages.forEach(m => {
+        const div = document.createElement('div');
+        div.className = `msg ${m.from}`;
+        div.innerHTML = `${m.text}<div class="msg-time">${m.time}</div>`;
+        messagesEl.appendChild(div);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function sendMessage() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      messages.push({ from: 'user', text, time: now() });
+      saveMessages(userKey, messages);
+      inputEl.value = '';
+      renderMessages();
+
+      // Simulate admin typing then reply
+      typingEl.style.display = 'block';
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      setTimeout(() => {
+        typingEl.style.display = 'none';
+        messages.push({ from: 'admin', text: getAutoReply(), time: now() });
+        saveMessages(userKey, messages);
+        renderMessages();
+      }, 1400 + Math.random() * 800);
+    }
+
+    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+    renderMessages();
+  </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alpha Automation – Support</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <nav>
+    <div class="brand">
+      <img src="logo-black.png" class="nav-logo" alt="Alpha Automation" />
+      Alpha <span>Automation</span>
+    </div>
+    <div class="nav-links">
+      <a href="main.html" class="active">FAQs</a>
+      <a href="chat.html">Live Chat</a>
+      <a href="#" class="logout" onclick="logout()">Logout</a>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <div>
+        <h1>Support Center</h1>
+        <p id="greeting"></p>
+      </div>
+      <div class="header-icon">💬</div>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search your question…" oninput="filterFAQ()" />
+    </div>
+
+    <div id="faqContainer"></div>
+    <div class="no-results" id="noResults">No results found. Try <a href="chat.html">Live Chat</a> for personal help.</div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!requireAuth('user')) {}
+
+    const { name } = getSession();
+    document.getElementById('greeting').textContent = `Hello, ${name}! Browse common questions or search below.`;
+
+    const faqs = [
+      {
+        category: 'Getting Started',
+        items: [
+          { q: 'How do I activate my Tally license?', a: 'Go to Help → Licensing → Activate License. Enter your serial number and activation key provided in your purchase email. Ensure you have an active internet connection.' },
+          { q: 'Which version of Tally does Alpha Automation support?', a: 'We support TallyPrime (all versions), Tally.ERP 9, and Tally.ERP 6. Contact us for version-specific queries.' },
+          { q: 'How do I install Tally for the first time?', a: 'Download the installer from the official Tally website or from the link we provided. Run the setup, choose your installation directory, and follow the on-screen instructions. Reach out to us if you face any issues.' },
+        ]
+      },
+      {
+        category: 'License & Billing',
+        items: [
+          { q: 'My Tally license has expired. What do I do?', a: 'Contact Alpha Automation with your serial number. We will process the renewal and send you updated activation details within 24 hours.' },
+          { q: 'Can I transfer my Tally license to a new computer?', a: 'Yes. First surrender the license on the old machine via Help → Licensing → Surrender License, then activate it on the new machine.' },
+          { q: 'What payment methods do you accept?', a: 'We accept UPI, NEFT/RTGS, and major debit/credit cards. Contact us for invoice-based payments.' },
+        ]
+      },
+      {
+        category: 'Data & Backup',
+        items: [
+          { q: 'How do I take a backup of my Tally data?', a: 'In TallyPrime: Go to Help → Backup. Select the company and destination folder. It is recommended to back up daily to an external drive or cloud storage.' },
+          { q: 'My Tally data is corrupted. Can it be recovered?', a: 'In many cases, yes. Use the Rewrite utility under Help → Troubleshooting. If that does not work, contact us immediately — do not overwrite the data folder.' },
+          { q: 'How do I migrate data from Tally.ERP 9 to TallyPrime?', a: 'TallyPrime automatically detects and migrates ERP 9 data on first launch. Ensure you have a backup before proceeding. We can assist with the migration process.' },
+        ]
+      },
+      {
+        category: 'GST & Compliance',
+        items: [
+          { q: 'How do I file GSTR-1 from Tally?', a: 'Go to Gateway of Tally → Display More Reports → GST Reports → GSTR-1. Verify the data and use the Export option to generate the JSON file for uploading to the GST portal.' },
+          { q: 'Tally is showing incorrect GST calculations. What should I do?', a: 'Check that the correct GST rates are assigned to stock items and ledgers. Also verify that the company GST registration details under F11 are accurate.' },
+          { q: 'How do I reconcile GST data in Tally?', a: 'Use the GST Reconciliation report under GST Reports. Match your books with the GSTN portal data and resolve any mismatches before filing.' },
+        ]
+      },
+      {
+        category: 'Technical Issues',
+        items: [
+          { q: 'Tally is running slow. How do I fix it?', a: 'Try rewriting the company data (Help → Troubleshooting → Rewrite). Also check available RAM and disk space. Avoid running Tally on a network drive if possible.' },
+          { q: 'I cannot connect to Tally on a network (multi-user setup).', a: 'Ensure the Tally server machine is running and the firewall allows port 9000. Check that all client machines point to the correct server IP in Tally configuration.' },
+          { q: 'Tally is not printing correctly.', a: 'Go to F12 → Printing Configuration and verify the printer settings. Try switching between Windows and Tally printing modes. Update your printer driver if the issue persists.' },
+        ]
+      },
+    ];
+
+    const container = document.getElementById('faqContainer');
+
+    function renderFAQ(data) {
+      container.innerHTML = '';
+      let total = 0;
+      data.forEach(cat => {
+        if (!cat.items.length) return;
+        total += cat.items.length;
+        const section = document.createElement('div');
+        section.className = 'faq-category';
+        section.innerHTML = `<h3>${cat.category}</h3>`;
+        cat.items.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'faq-item';
+          div.innerHTML = `
+            <div class="faq-question" onclick="toggle(this)">
+              ${item.q} <span class="arrow">▼</span>
+            </div>
+            <div class="faq-answer">${item.a}</div>`;
+          section.appendChild(div);
+        });
+        container.appendChild(section);
+      });
+      document.getElementById('noResults').style.display = total === 0 ? 'block' : 'none';
+    }
+
+    function toggle(el) {
+      el.parentElement.classList.toggle('open');
+    }
+
+    function filterFAQ() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      if (!q) { renderFAQ(faqs); return; }
+      const filtered = faqs.map(cat => ({
+        category: cat.category,
+        items: cat.items.filter(i => i.q.toLowerCase().includes(q) || i.a.toLowerCase().includes(q))
+      }));
+      renderFAQ(filtered);
+    }
+
+    renderFAQ(faqs);
+  </script>
+</body>
+</html>
